@@ -1,243 +1,48 @@
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
+#include <stdlib.h>
 
-#define MAX_ALAT 100
-#define MAX_PINJAM 100
-#define MAX_LEN 100
-
-// Struktur data alat
-typedef struct {
-    int id;
-    char nama[50];
-    int jumlah;
-    int tersedia;
-} Alat;
-
-// Struktur data peminjaman
-typedef struct {
-    int id_alat;
-    char nama_user[50];
-    char tanggal[20];
-} Peminjaman;
-
-// Fungsi untuk membaca file alat.txt
-int bacaAlat(Alat alat[]) {
-    FILE *file = fopen("data/alat.txt", "r");
-    if (!file) {
-        printf("File alat.txt tidak ditemukan!\n");
-        return 0;
-    }
-    
-    int count = 0;
-    while (fscanf(file, "%d|%[^|]|%d|%d", 
-                  &alat[count].id, alat[count].nama, 
-                  &alat[count].jumlah, &alat[count].tersedia) == 4) {
-        count++;
-    }
-    fclose(file);
-    return count;
-}
-
-// Fungsi untuk membaca file peminjaman.txt
-int bacaPeminjaman(Peminjaman pinjam[]) {
-    FILE *file = fopen("data/peminjaman.txt", "r");
-    if (!file) return 0;
-    
-    int count = 0;
-    while (fscanf(file, "%d|%[^|]|%[^|\n]", 
-                  &pinjam[count].id_alat, pinjam[count].nama_user, 
-                  pinjam[count].tanggal) == 3) {
-        count++;
-    }
-    fclose(file);
-    return count;
-}
-
-// Fungsi untuk menyimpan peminjaman ke file
-void simpanPeminjaman(Peminjaman pinjam[], int count) {
-    FILE *file = fopen("data/peminjaman.txt", "w");
-    for (int i = 0; i < count; i++) {
-        fprintf(file, "%d|%s|%s\n", 
-                pinjam[i].id_alat, pinjam[i].nama_user, pinjam[i].tanggal);
-    }
-    fclose(file);
-}
-
-// 1. FITUR: LIHAT ALAT DIPINJAM
-void lihatAlatDipinjam(char username[]) {
-    printf("\n=== ALAT YANG SEDANG DIPINJAM ===\n");
-    
-    Peminjaman pinjam[MAX_PINJAM];
-    int count = bacaPeminjaman(pinjam);
-    
-    int adaPinjaman = 0;
-    for (int i = 0; i < count; i++) {
-        if (strcmp(pinjam[i].nama_user, username) == 0) {
-            Alat alat[MAX_ALAT];
-            int jmlAlat = bacaAlat(alat);
-            
-            for (int j = 0; j < jmlAlat; j++) {
-                if (alat[j].id == pinjam[i].id_alat) {
-                    printf("ID: %d | Nama: %s | Tanggal: %s\n", 
-                           alat[j].id, alat[j].nama, pinjam[i].tanggal);
-                    adaPinjaman = 1;
-                    break;
-                }
-            }
-        }
-    }
-    
-    if (!adaPinjaman) {
-        printf("Belum ada alat yang dipinjam.\n");
-    }
-}
-
-// 2. FITUR: PINJAM ALAT
+//pinjaman alat
 void pinjamAlat(char username[]) {
-    Alat alat[MAX_ALAT];
-    int jmlAlat = bacaAlat(alat);
-    
-    printf("\n=== DAFTAR ALAT TERSEDIA ===\n");
-    for (int i = 0; i < jmlAlat; i++) {
-        printf("%d. %s (Tersedia: %d/%d)\n", 
-               alat[i].id, alat[i].nama, alat[i].tersedia, alat[i].jumlah);
-    }
-    
-    int id_alat;
-    printf("\nMasukkan ID alat yang ingin dipinjam: ");
-    scanf("%d", &id_alat);
-    
-    // Cek apakah alat tersedia
-    int found = 0;
-    for (int i = 0; i < jmlAlat; i++) {
-        if (alat[i].id == id_alat && alat[i].tersedia > 0) {
-            found = 1;
-            
-            // Update stok alat (kurangi 1)
-            alat[i].tersedia--;
-            
-            // Simpan update alat ke file
-            FILE *file = fopen("data/alat.txt", "w");
-            for (int j = 0; j < jmlAlat; j++) {
-                fprintf(file, "%d|%s|%d|%d\n", 
-                        alat[j].id, alat[j].nama, alat[j].jumlah, alat[j].tersedia);
-            }
-            fclose(file);
-            
-            // Tambah ke peminjaman
-            Peminjaman pinjam[MAX_PINJAM];
-            int count = bacaPeminjaman(pinjam);
-            pinjam[count].id_alat = id_alat;
-            strcpy(pinjam[count].nama_user, username);
-            
-            // Tanggal sederhana (format DD/MM/YYYY)
-            printf("Masukkan tanggal peminjaman (DD/MM/YYYY): ");
-            scanf("%s", pinjam[count].tanggal);
-            
-            simpanPeminjaman(pinjam, count + 1);
-            
-            printf("✅ Alat %s berhasil dipinjam!\n", alat[i].nama);
-            return;
-        }
-    }
-    
-    if (!found) {
-        printf("❌ Alat tidak ditemukan atau tidak tersedia!\n");
-    }
+FILE *fp = fopen("pinjam.txt", "a");
+if (fp == NULL) {
+    printf("file tidak bisa dibuka!\n");
+    return;
 }
 
-// 3. FITUR: KEMBALIKAN ALAT
-void kembalikanAlat(char username[]) {
-    Peminjaman pinjam[MAX_PINJAM];
-    int count = bacaPeminjaman(pinjam);
-    
-    printf("\n=== ALAT YANG DIPINJAM ===\n");
-    int adaPinjaman = 0;
-    
-    Alat alat[MAX_ALAT];
-    int jmlAlat = bacaAlat(alat);
-    
-    for (int i = 0; i < count; i++) {
-        if (strcmp(pinjam[i].nama_user, username) == 0) {
-            for (int j = 0; j < jmlAlat; j++) {
-                if (alat[j].id == pinjam[i].id_alat) {
-                    printf("%d. %s (Dipinjam: %s)\n", 
-                           alat[j].id, alat[j].nama, pinjam[i].tanggal);
-                    adaPinjaman = 1;
-                }
-            }
-        }
-    }
-    
-    if (!adaPinjaman) {
-        printf("Tidak ada alat yang dipinjam.\n");
-        return;
-    }
-    
-    int id_alat;
-    printf("\nMasukkan ID alat yang ingin dikembalikan: ");
-    scanf("%d", &id_alat);
-    
-    // Hapus dari peminjaman dan update stok
-    int newCount = 0;
-    for (int i = 0; i < count; i++) {
-        if (!(strcmp(pinjam[i].nama_user, username) == 0 && pinjam[i].id_alat == id_alat)) {
-            pinjam[newCount] = pinjam[i];
-            newCount++;
-        } else {
-            // Update stok alat (+1)
-            for (int j = 0; j < jmlAlat; j++) {
-                if (alat[j].id == id_alat) {
-                    alat[j].tersedia++;
-                    break;
-                }
-            }
-        }
-    }
-    
-    // Simpan update
-    simpanPeminjaman(pinjam, newCount);
-    
-    // Simpan update alat
-    FILE *fileAlat = fopen("data/alat.txt", "w");
-    for (int j = 0; j < jmlAlat; j++) {
-        fprintf(fileAlat, "%d|%s|%d|%d\n", 
-                alat[j].id, alat[j].nama, alat[j].jumlah, alat[j].tersedia);
-    }
-    fclose(fileAlat);
-    
-    printf("✅ Alat berhasil dikembalikan!\n");
+int id, jumlah;
+
+printf("Masukkan ID alat: ");
+scanf("%d", &id);
+
+printf("jumlah pinjam: ");
+scanf("%d", &jumlah);
+
+fprintf(fp, "%s,%d,%d\n", username, id, jumlah);
+fclose(fp);
+printf("alat berhasil dipinjam!\n");
 }
 
-// MENU UTAMA PEMINJAMAN USER
-void menuPeminjaman(char username[]) {
-    int pilihan;
-    
-    while (1) {
-        printf("\n=== MENU PEMINJAMAN USER (%s) ===\n", username);
-        printf("1. Pinjam Alat\n");
-        printf("2. Lihat Alat Dipinjam\n");
-        printf("3. Kembalikan Alat\n");
-        printf("0. Keluar\n");
-        printf("Pilih menu: ");
-        scanf("%d", &pilihan);
-        
-        switch (pilihan) {
-            case 1:
-                pinjamAlat(username);
-                break;
-            case 2:
-                lihatAlatDipinjam(username);
-                break;
-            case 3:
-                kembalikanAlat(username);
-                break;
-            case 0:
-                printf("Terima kasih %s!\n", username);
-                return;
-            default:
-                printf("Pilihan tidak valid!\n");
-        }
-    }
+//Lihat Pinjaman
+void lihatPinjaman(char username[]) {
+FILE *fp = fopen("pinjam.txt", "r");
+
+if (fp == NULL) {
+    printf("belum ada data pinjaman!\n");
+    return;
 }
+
+char user[50];
+int id, jumlah;
+
+printf("\n=== Daftar Pinjaman ===\n");
+
+while (fscanf(fp, "%[^,],%d,%d\n", user, &id, &jumlah) != EOF) {
+    if (strcmp(user, username) == 0) {
+        printf("ID Alat: %d, Jumlah: %d\n", id, jumlah);
+    } 
+}
+fclose(fp);
+}
+
+//Kembalikan Alat
