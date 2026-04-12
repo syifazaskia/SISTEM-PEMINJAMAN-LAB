@@ -66,8 +66,8 @@ void kembalikanAlat(char username[]) {
     printf("Masukkan ID alat yang ingin dikembalikan: ");
     scanf("%d", &idkembali);
 
-    while (fscanf(fp, "%[^|]|%d|%d\n", user, &id, &jumlah) != EOF) {
-        if (strcmp(user, username) == 0 && id == idKembali) {
+    while (fscanf(fp, "%[^,],%d,%d\n", user, &id, &jumlah) != EOF) {
+        if (strcmp(user, username) == 0 && id == idkembali) {
             ditemukan = 1;
             continue; // skip data (hapus)
 
